@@ -1,0 +1,375 @@
+openapi: 3.0.3
+info:
+  title: TP API Django - Data Lake Integration
+  version: "1.0.0"
+  description: >
+    Specification OpenAPI decrivant les endpoints exposes par le projet pedagogique
+    TP API Django. L'API permet de manipuler des produits stockes dans un data lake
+    simplifie et d'en controler l'acces via des cles API.
+servers:
+  - url: http://localhost:8000
+    description: Serveur de developpement local
+tags:
+  - name: Tests
+    description: Endpoints utilitaires pour verifier la connectivite JSON.
+  - name: Produits
+    description: Gestion des ressources Product protegees par une cle API.
+paths:
+  /data_lake_api/test_json_view/:
+    get:
+      tags: [Tests]
+      summary: Payload de test statique
+      description: |
+        Retourne un document JSON fixe pour valider rapidement la mise en place de l'API.
+      responses:
+        '200':
+          description: Reponse JSON statique
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestUser'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /data_lake_api/test_json_post_view/:
+    post:
+      tags: [Tests]
+      summary: Echo JSON personnalise
+      description: |
+        Renvoie un payload JSON contenant le nom recu dans la propriete `user` du corps de requete.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestUserInput'
+      responses:
+        '200':
+          description: Reponse JSON reprenant l'utilisateur fourni
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestUser'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /data_lake_api/products/:
+    get:
+      tags: [Produits]
+      security:
+        - ApiKeyAuth: []
+      summary: Liste complete des produits
+      description: Retourne l'integralite des produits presents en base sans pagination.
+      responses:
+        '200':
+          description: Liste des produits
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Product'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /data_lake_api/products/pagination/:
+    get:
+      tags: [Produits]
+      security:
+        - ApiKeyAuth: []
+      summary: Liste paginee des produits
+      description: Retourne les produits par tranche de trois elements ordonnes par identifiant.
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Numero de page (>= 1)
+      responses:
+        '200':
+          description: Page de produits
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPage'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /data_lake_api/products/most_expensive/:
+    get:
+      tags: [Produits]
+      security:
+        - ApiKeyAuth: []
+      summary: Produit le plus cher
+      description: Retourne le produit dont le prix est le plus eleve.
+      responses:
+        '200':
+          description: Produit le plus cher
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /data_lake_api/products/create/:
+    post:
+      tags: [Produits]
+      security:
+        - ApiKeyAuth: []
+      summary: Creation d'un produit
+      description: Cree un nouveau produit a partir du payload JSON fourni.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductCreate'
+      responses:
+        '201':
+          description: Produit cree
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /data_lake_api/products/{product_id}/update/:
+    parameters:
+      - in: path
+        name: product_id
+        required: true
+        schema:
+          type: integer
+        description: Identifiant du produit cible
+    put:
+      tags: [Produits]
+      security:
+        - ApiKeyAuth: []
+      summary: Mise a jour complete d'un produit
+      description: Remplace les champs du produit par ceux fournis dans le corps de la requete.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductUpdate'
+      responses:
+        '200':
+          description: Produit mis a jour
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+    patch:
+      tags: [Produits]
+      security:
+        - ApiKeyAuth: []
+      summary: Mise a jour partielle d'un produit
+      description: Met a jour uniquement les champs fournis dans le corps de la requete.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductUpdate'
+      responses:
+        '200':
+          description: Produit mis a jour
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-KEY
+      description: Cle API a fournir pour tous les endpoints proteges.
+  schemas:
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          maxLength: 100
+          example: Notebook
+        price:
+          type: string
+          example: "12.90"
+          description: Prix exprime en euros, retourne sous forme de chaine.
+        description:
+          type: string
+          nullable: true
+          example: Papeterie
+        created_at:
+          type: string
+          format: date-time
+          example: 2025-10-31T14:18:12.345678
+        updated_at:
+          type: string
+          format: date-time
+          example: 2025-10-31T14:18:12.345678
+      required:
+        - id
+        - name
+        - price
+        - created_at
+        - updated_at
+    ProductCreate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          example: Notebook
+        price:
+          type: string
+          example: "12.90"
+        description:
+          type: string
+          nullable: true
+          example: Papeterie
+      required:
+        - name
+        - price
+    ProductUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+          example: Notebook Premium
+        price:
+          type: string
+          example: "15.00"
+        description:
+          type: string
+          nullable: true
+          example: Edition revue
+      description: >
+        Tous les champs sont optionnels. Fournir uniquement ceux qui doivent etre modifies.
+      additionalProperties: false
+    ProductPage:
+      type: object
+      properties:
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 3
+        total_products:
+          type: integer
+          example: 8
+        products:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        has_next:
+          type: boolean
+          example: true
+        has_prev:
+          type: boolean
+          example: false
+      required:
+        - page
+        - page_size
+        - total_products
+        - products
+        - has_next
+        - has_prev
+    TestUser:
+      type: object
+      properties:
+        name:
+          type: string
+          example: John Doe
+        age:
+          type: integer
+          example: 30
+        location:
+          type: string
+          example: New York
+        is_active:
+          type: boolean
+          example: true
+      required:
+        - name
+        - age
+        - location
+        - is_active
+    TestUserInput:
+      type: object
+      properties:
+        user:
+          type: string
+          example: Alice
+      required:
+        - user
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Invalid JSON
+      required:
+        - error
+  responses:
+    BadRequest:
+      description: Requete invalide
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Acces refuse
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Ressource introuvable
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    MethodNotAllowed:
+      description: Methode HTTP non supportee
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+security:
+  - ApiKeyAuth: []
